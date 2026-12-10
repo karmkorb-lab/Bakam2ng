@@ -1,26 +1,40 @@
+
 """
 Projekt: Bakamäng
 Autorid: Merilin-Grete Kakko, Karm Korb
 Fail: punktid.py
 
 Kirjeldus:
-Moodul sisaldab mängija ja esemete kokkupõrgete kontrollimist
-ning kokkupõrgetest saadud või kaotatud punktide arvestust.
-Tagastab punktide muutuse ja vastava teate mängijale.
+Kontrollib mängija kokkupõrkeid esemetega ning arvutab
+EAP-de ja motivatsiooni muutused.
 """
 
+
 def kontrolli_kokkuporkeid(mangija_rect, esemed):
-    """Kontrollib kokkupõrkeid ja tagastab punktid ning teate."""
-    punktide_muutus = 0
+    """Tagastab kokkupõrgete EAP-d, motivatsiooni muutuse ja teate.
+
+    Kokkupõrkel eemaldatakse ese nimekirjast, et seda ei saaks
+    mitu korda koguda. Kui kokkupõrkeid on mitu, liidetakse mõjud
+    kokku ja kuvatakse viimase eseme teade.
+    """
+    eap_muutus = 0
+    motivatsiooni_muutus = 0
     teade = None
+    teate_tyyp = None
 
     for ese in esemed[:]:
         if mangija_rect.colliderect(ese.rect):
-            punktide_muutus += ese.punktid
+            eap_muutus += ese.eap
+            motivatsiooni_muutus += ese.motivatsioon
 
-            # Näiteks: "Kohv: +15"
-            teade = f"{ese.nimi}: {ese.punktid:+d}"
+            if ese.eap > 0:
+                teade = f"{ese.nimi}: +{ese.eap} EAP"
+            elif ese.motivatsioon > 0:
+                teade = f"{ese.nimi}: +{ese.motivatsioon}% motivatsiooni"
+            elif ese.motivatsioon < 0:
+                teade = f"{ese.nimi}: {ese.motivatsioon}% motivatsiooni"
 
+            teate_tyyp = ese.tyyp
             esemed.remove(ese)
 
-    return punktide_muutus, teade
+    return eap_muutus, motivatsiooni_muutus, teade, teate_tyyp
