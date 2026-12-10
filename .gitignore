@@ -1,0 +1,9 @@
+# Pythoni ajutised failid
+__pycache__/
+*.pyc
+
+# Virtuaalne keskkond
+.venv/
+
+# macOS
+.DS_Store
