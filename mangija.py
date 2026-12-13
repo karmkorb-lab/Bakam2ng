@@ -12,7 +12,7 @@ from pathlib import Path
 from seaded import *
 
 class Mangija:
-    def __init__(self, x, y):
+    def __init__(self, x, y, tegelane="poiss_1"):
         self.rect = pygame.Rect(x, y, MANGIJA_LAIUS, MANGIJA_KORGUS)
         self.kiirus = MANGIJA_KIIRUS
         self.elud = 3
@@ -22,7 +22,7 @@ class Mangija:
             Path(__file__).resolve().parent
             / "assets"
             / "mangijad"
-            / "poiss_1"
+            / tegelane
         )
 
         # Laadime sisse kõik viis jooksuanimatsiooni kaadrit.

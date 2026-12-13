@@ -11,8 +11,9 @@ vahetamine lisatakse hiljem.
 
 import random
 import pygame
-
+from pathlib import Path
 from hud import HUD
+from menuu import avamenuu
 from esemed import Ese
 from mangija import Mangija
 from punktid import kontrolli_kokkuporkeid
@@ -30,7 +31,6 @@ ESEME_ILMUMISE_VAHE = 0.75
 STIPI_ILMUMISE_AEG = 10
 
 # Kasutajaliidese värvid
-TAUST = (18, 20, 28)
 ROHELINE = (67, 196, 114)
 SININE = (75, 156, 239)
 PUNANE = (233, 81, 81)
@@ -51,11 +51,34 @@ def main():
     # Floating HUD
     hud = HUD()
 
+    # Mängu taustapildi laadimine
+    tausta_fail = (
+        Path(__file__).resolve().parent
+        / "assets"
+        / "taustad"
+        / "delta-3.png"
+    )
+
+    taust = pygame.image.load(str(tausta_fail)).convert()
+
+    # Kohandame taustapildi mänguakna mõõtmetega
+    taust = pygame.transform.scale(
+        taust, (LAIUS, KÕRGUS)
+    )
+
+    # Kuvame avavaate ja laseme valida tegelase
+    valitud_tegelane = avamenuu(ekraan, taust)
+
+    # Kui mängija sulgeb avavaate
+    if valitud_tegelane is None:
+        pygame.quit()
+        return
+
     # Mängija algpositsioon
     algne_x = LAIUS // 2 - MANGIJA_LAIUS // 2
     algne_y = KÕRGUS - MANGIJA_KORGUS - 20
 
-    mangija = Mangija(algne_x, algne_y)
+    mangija = Mangija(algne_x, algne_y, valitud_tegelane)
     esemed = []
 
     # Mängu statistika
@@ -75,6 +98,8 @@ def main():
     mang_labi = False
     lopp_pohjus = None
 
+    taimer.tick()
+
     while mang_tootab:
         dt = taimer.tick(FPS) / 1000
 
@@ -88,7 +113,7 @@ def main():
                 and mang_labi
                 and event.key == pygame.K_r
             ):
-                mangija = Mangija(algne_x, algne_y)
+                mangija = Mangija(algne_x, algne_y, valitud_tegelane)
                 esemed = []
 
                 motivatsioon = MAX_MOTIVATSIOON
@@ -109,7 +134,7 @@ def main():
             break
 
         # Mängu taust
-        ekraan.fill(TAUST)
+        ekraan.blit(taust, (0, 0))
 
         if not mang_labi:
             # Mängija liikumine ja animatsioon
