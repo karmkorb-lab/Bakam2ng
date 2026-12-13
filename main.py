@@ -141,7 +141,7 @@ def main():
 
         if not mang_labi:
             # Mängija liikumine
-            mangija.uuenda()
+            mangija.uuenda(dt)
 
             # HUD on 125 px kõrge.
             # Mängija ei liigu selle taha.
