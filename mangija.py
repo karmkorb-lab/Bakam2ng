@@ -112,11 +112,22 @@ class Mangija:
         self.piira_liikumist()
         self.uuenda_animatsiooni(dt)
 
-    def joonista(self, ekraan):
-        # Valime jooksuanimatsiooni praeguse kaadri
+    def joonista(self, ekraan, tabamus=0):
+        # Jooksuanimatsiooni praegune kaader
         pilt = self.kaadrid[self.kaadri_indeks]
 
-        # Joondame pildi tegelase kokkupõrkeala järgi.
+        # Punane vilgatus takistusega kokkupõrkel
+        if tabamus > 0:
+            pilt = pilt.copy()
+
+            tugevus = min(1, tabamus / 0.22)
+
+            pilt.fill(
+                (round(105 * tugevus), 0, 0),
+                special_flags=pygame.BLEND_RGB_ADD
+            )
+
+        # Joondame pildi tegelase kokkupõrkeala järgi
         asukoht = pilt.get_rect(
             midbottom=self.rect.midbottom
         )
