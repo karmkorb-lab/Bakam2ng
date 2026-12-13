@@ -1,4 +1,3 @@
-
 """
 Projekt: Bakamäng
 Autorid: Merilin-Grete Kakko, Karm Korb
@@ -11,9 +10,9 @@ vahetamine lisatakse hiljem.
 """
 
 import random
-
 import pygame
 
+from hud import HUD
 from esemed import Ese
 from mangija import Mangija
 from punktid import kontrolli_kokkuporkeid
@@ -32,44 +31,10 @@ STIPI_ILMUMISE_AEG = 10
 
 # Kasutajaliidese värvid
 TAUST = (18, 20, 28)
-HUD_TAUST = (29, 34, 46)
-RIBA_TAUST = (65, 73, 88)
 ROHELINE = (67, 196, 114)
 SININE = (75, 156, 239)
 PUNANE = (233, 81, 81)
 KULDNE = (245, 190, 50)
-
-
-def joonista_riba(
-    ekraan, font, nimi, vaartus, maksimum,
-    x, y, varv, yhik=""
-):
-    """Joonistab väärtuse ja täidetud progressiriba."""
-    laius = 350
-    korgus = 18
-    suhe = max(0, min(vaartus / maksimum, 1))
-
-    tekst = font.render(
-        f"{nimi}: {vaartus}/{maksimum}{yhik}",
-        True,
-        VALGE
-    )
-    ekraan.blit(tekst, (x, y - 32))
-
-    riba = pygame.Rect(x, y, laius, korgus)
-    pygame.draw.rect(
-        ekraan, RIBA_TAUST, riba, border_radius=8
-    )
-
-    taidetud_laius = round(laius * suhe)
-
-    if taidetud_laius > 0:
-        taidetud_riba = pygame.Rect(
-            x, y, taidetud_laius, korgus
-        )
-        pygame.draw.rect(
-            ekraan, varv, taidetud_riba, border_radius=8
-        )
 
 
 def main():
@@ -83,6 +48,9 @@ def main():
     font = pygame.font.SysFont("arial", 23)
     suur_font = pygame.font.SysFont("arial", 44)
 
+    # Floating HUD
+    hud = HUD()
+
     # Mängija algpositsioon
     algne_x = LAIUS // 2 - MANGIJA_LAIUS // 2
     algne_y = KÕRGUS - MANGIJA_KORGUS - 20
@@ -93,6 +61,7 @@ def main():
     # Mängu statistika
     motivatsioon = MAX_MOTIVATSIOON
     eap = 0
+    semester = 1
 
     ilmumise_aeg = 0
     mangus_aeg = 0
@@ -131,21 +100,23 @@ def main():
 
                 teade = ""
                 teate_lopp = 0
+                teate_varv = VALGE
+
                 mang_labi = False
                 lopp_pohjus = None
 
         if not mang_tootab:
             break
 
+        # Mängu taust
         ekraan.fill(TAUST)
 
         if not mang_labi:
-            # Mängija liikumine
+            # Mängija liikumine ja animatsioon
             mangija.uuenda(dt)
 
-            # HUD on 125 px kõrge.
-            # Mängija ei liigu selle taha.
-            mangija.rect.top = max(mangija.rect.top, 127)
+            # Mängija ei liigu floating HUD-i taha.
+            mangija.rect.top = max(mangija.rect.top, 96)
 
             # Aja arvestamine
             ilmumise_aeg += dt
@@ -312,52 +283,27 @@ def main():
                 )
             )
 
-        # HUD joonistatakse viimasena,
-        # et esemed seda ei kataks
-        pygame.draw.rect(
+        # Floating HUD
+        # Joonistame selle pärast mängija ja esemete kuvamist,
+        # et need ei saaks kasutajaliidest katta.
+        hud.joonista(
             ekraan,
-            HUD_TAUST,
-            (0, 0, LAIUS, 125)
+            eap=eap,
+            motivatsioon=motivatsioon,
+            semester=semester,
+            max_eap=SEMESTRI_EAP,
+            max_motivatsioon=MAX_MOTIVATSIOON,
+            semestreid=6
         )
 
-        pygame.draw.line(
-            ekraan,
-            VALGE,
-            (0, 125),
-            (LAIUS, 125),
-            2
-        )
-
-        # Motivatsiooni progressiriba
-        joonista_riba(
-            ekraan, font,
-            "Motivatsioon",
-            motivatsioon,
-            MAX_MOTIVATSIOON,
-            20, 55,
-            ROHELINE,
-            "%"
-        )
-
-        # EAP progressiriba
-        joonista_riba(
-            ekraan, font,
-            "EAP",
-            eap,
-            SEMESTRI_EAP,
-            430, 55,
-            SININE
-        )
-
-        # Viimase kokkupõrke teade
-        if (
-            pygame.time.get_ticks() < teate_lopp
-            and not mang_labi
-        ):
-            teate_tekst = font.render(
-                teade, True, teate_varv
+        # Animeeritud kokkupõrketeade
+        if not mang_labi:
+            hud.joonista_teade(
+                ekraan,
+                teade,
+                teate_varv,
+                teate_lopp - pygame.time.get_ticks()
             )
-            ekraan.blit(teate_tekst, (20, 90))
 
         pygame.display.flip()
 

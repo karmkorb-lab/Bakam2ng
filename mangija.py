@@ -4,7 +4,7 @@ Autorid: Merilin-Grete Kakko, Karm Korb
 Fail: mangija.py
 
 Kirjeldus:
-Siia faili tuleb kood mängija käitumise kohta mängus.
+Kood mängija käitumise kohta mängus.
 """
 
 import pygame
