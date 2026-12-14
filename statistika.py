@@ -30,19 +30,19 @@ class Statistika:
         self.semestri_stipendiumid = 0
         self.semestri_ebaonnestumised = 0
 
-        def lisa_ese(self, ese):
-            """Registreerib mängijaga kokku põrganud eseme."""
-            if ese.tyyp == "booster":
-                self.kogu_boonused += 1
-                self.semestri_boonused += 1
+    def lisa_ese(self, ese):
+        """Registreerib mängijaga kokku põrganud eseme."""
+        if ese.tyyp == "booster":
+            self.kogu_boonused += 1
+            self.semestri_boonused += 1
 
-            elif ese.tyyp == "takistus":
-                self.kogu_takistused += 1
-                self.semestri_takistused += 1
+        elif ese.tyyp == "takistus":
+            self.kogu_takistused += 1
+            self.semestri_takistused += 1
 
-            elif ese.tyyp == "megabooster":
-                self.kogu_stipendiumid += 1
-                self.semestri_stipendiumid += 1
+        elif ese.tyyp == "megabooster":
+            self.kogu_stipendiumid += 1
+            self.semestri_stipendiumid += 1
 
     def lisa_eap(self, eap):
         """Lisab läbitud semestri ainepunktid kogusummale."""

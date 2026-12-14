@@ -17,7 +17,8 @@ from hud import HUD
 from mangija import Mangija
 from menuu import avamenuu
 from punktid import kontrolli_kokkuporkeid
-from seaded import (
+from statistika import Statistika
+from seaded import (MAX_EBAONNESTUMISI, KIIRUSE_KASV, ILMUMISVAHE_VAHENEMINE,
     ASSETS_KAUST, FPS, KÕRGUS, LAIUS,
     MANGIJA_KORGUS, MANGIJA_LAIUS, VALGE,
     MAX_MOTIVATSIOON, SEMESTRI_EAP, SEMESTRITE_ARV,
@@ -123,6 +124,7 @@ def main():
     suur_font = pygame.font.SysFont("arial", 44)
     hud = HUD()
     efektid = Efektid()
+    statistika = Statistika()
 
     taust = lae_taust("delta.png")
     menuu_taust = lae_taust("deltamenuu.png")
@@ -170,10 +172,29 @@ def main():
                 mang_tootab = False
                 break
 
-            # R alustab pärast võitu või kaotust uue mängukorra.
-            if (event.type == pygame.KEYDOWN
-                    and event.key == pygame.K_r
-                    and lopp_pohjus is not None):
+            # Enter jätkab mängu pärast semestri lõppu.
+            if event.type == pygame.KEYDOWN:
+
+                if event.key == pygame.K_RETURN:
+                    if lopp_pohjus == "semester":
+                        semester += 1
+                        statistika.uus_semester()
+
+                    elif lopp_pohjus == "kordamine":
+                        pass
+
+                    else:
+                        continue
+
+                elif event.key == pygame.K_r:
+                    if lopp_pohjus in ("eksmat", "diplom"):
+                        semester = 1
+                        statistika = Statistika()
+                    else:
+                        continue
+
+                else:
+                    continue
 
                 # Kasutame juba laaditud mängija animatsioonikaadreid.
                 mangija.algseadista(algne_x, algne_y)
@@ -182,7 +203,6 @@ def main():
 
                 motivatsioon = MAX_MOTIVATSIOON
                 eap = 0
-                semester = 1
 
                 aeg_viimasest_ilmumisest = 0.0
                 mangu_kestus = 0.0
@@ -207,6 +227,7 @@ def main():
             # Mänguaeg edeneb ainult aktiivse mängukorra ajal.
             aeg_viimasest_ilmumisest += dt
             mangu_kestus += dt
+            statistika.lisa_aeg(dt)
 
             # Stipendium ilmub ühe mängukorra jooksul ainult üks kord.
             if mangu_kestus >= STIPI_ILMUMISE_AEG and not stipp_ilmunud:
@@ -241,6 +262,7 @@ def main():
 
             for ese in tabatud_esemed:
                 efektid.kokkuporge(ese)
+                statistika.lisa_ese(ese)
 
             # Statistika peab jääma lubatud piiridesse ka mitme kokkupõrke korral.
             eap = max(0, min(SEMESTRI_EAP, eap + eap_muutus))
@@ -265,11 +287,22 @@ def main():
             mangija.joonista(ekraan, efektid.tabamus)
             efektid.joonista_osakesed(ekraan)
 
-            # Kui mõlemad lõputingimused täituvad korraga, on kaotus ülimuslik.
+            # Kontrollime semestri lõppemise tingimusi.
             if motivatsioon == 0:
-                lopp_pohjus = "motivatsioon"
+                statistika.lisa_ebaonnestumine()
+
+                if statistika.semestri_ebaonnestumised >= MAX_EBAONNESTUMISI:
+                    lopp_pohjus = "eksmat"
+                else:
+                    lopp_pohjus = "kordamine"
+
             elif eap == SEMESTRI_EAP:
-                lopp_pohjus = "eap"
+                statistika.lisa_eap(eap)
+
+                if semester == SEMESTRITE_ARV:
+                    lopp_pohjus = "diplom"
+                else:
+                    lopp_pohjus = "semester"
 
         else:
             joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus)
