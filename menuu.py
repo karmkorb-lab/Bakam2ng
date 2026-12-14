@@ -10,10 +10,10 @@ import pygame
 
 JUUR = Path(__file__).resolve().parent
 TEGELASED = (
-    ("poiss_1", "Poiss 1"),
-    ("poiss_2", "Poiss 2"),
-    ("tudruk_1", "Tüdruk 1"),
-    ("tudruk_2", "Tüdruk 2"),
+    ("poiss_1", "Marten"),
+    ("poiss_2", "Leo"),
+    ("tudruk_1", "Iiris"),
+    ("tudruk_2", "Mia"),
 )
 LAIUS, KORGUS = 800, 600
 VALGE = (243, 241, 232)
