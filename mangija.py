@@ -3,52 +3,86 @@ Projekt: Bakamäng
 Autorid: Merilin-Grete Kakko, Karm Korb
 Fail: mangija.py
 
-Kirjeldus:
-Kood mängija käitumise kohta mängus.
+Kirjeldus: Haldab mängija liikumist, kokkupõrkeala ja animatsiooni.
 """
 
-import pygame
 from pathlib import Path
-from seaded import *
+
+import pygame
+from seaded import (
+    FPS, LAIUS, KÕRGUS,
+    MANGIJA_LAIUS, MANGIJA_KORGUS, MANGIJA_KIIRUS
+)
+
+
+MANGIJATE_KAUST = Path(__file__).resolve().parent / "assets" / "mangijad"
+KAADRITE_ARV = 5
+KAADRI_KESTUS = 0.11  # sekundites
+
+# Praegu on need väärtused kasutusel ka main.py ja efektid.py failides.
+HUD_ALUMINE_PIIR = 96
+TABAMUSE_KESTUS = 0.22  # sekundites
+
 
 class Mangija:
+    """Haldab mängija asukohta, juhtimist ja visuaalset olekut."""
+
     def __init__(self, x, y, tegelane="poiss_1"):
         self.rect = pygame.Rect(x, y, MANGIJA_LAIUS, MANGIJA_KORGUS)
-        self.kiirus = MANGIJA_KIIRUS
-        self.elud = 3
 
-        # Mängukarakteri graafika kaust
-        kaust = (
-            Path(__file__).resolve().parent
-            / "assets"
-            / "mangijad"
-            / tegelane
-        )
+        # Seadetes on kiirus veel pikslites kaadri kohta 60 FPS juures.
+        # Teisendame selle piksliteks sekundis.
+        self.kiirus = MANGIJA_KIIRUS * 60
 
-        # Laadime sisse kõik viis jooksuanimatsiooni kaadrit.
-        # Pildid laaditakse ainult mängija loomisel.
-        pildid = [
-            pygame.image.load(
-                str(kaust / f"run_{i:02d}.png")
-            ).convert_alpha()
-            for i in range(1, 6)
-        ]
+        self.kaadrid = self._lae_kaadrid(tegelane)
+        self.algseadista(x, y)
 
-        # Leiame kõigile kaadritele ühise lõikeala.
-        # See aitab vältida tegelase hüppamist
-        # animatsioonikaadrite vahetumisel.
-        ala = pildid[0].get_bounding_rect(min_alpha=100)
+    def _lae_kaadrid(self, tegelane):
+        """Laadib ja skaleerib tegelase jooksuanimatsiooni kaadrid."""
+        kaust = MANGIJATE_KAUST / tegelane
+        pildid = []
 
-        for pilt in pildid[1:]:
-            ala.union_ip(
-                pilt.get_bounding_rect(min_alpha=100)
+        # Pildid laaditakse ainult mängija loomisel, mitte mängutsüklis.
+        for i in range(1, KAADRITE_ARV + 1):
+            faili_tee = kaust / f"run_{i:02d}.png"
+
+            try:
+                pilt = pygame.image.load(str(faili_tee)).convert_alpha()
+            except (pygame.error, OSError) as viga:
+                raise RuntimeError(
+                    f"Tegelase pilti ei õnnestunud laadida: {faili_tee}"
+                ) from viga
+
+            # Ühise lõikeala kasutamiseks peavad kaadrid olema sama mõõtu.
+            if pildid and pilt.get_size() != pildid[0].get_size():
+                raise ValueError(
+                    f"Animatsioonikaadri mõõtmed ei klapi: {faili_tee}"
+                )
+
+            pildid.append(pilt)
+
+        # Ühine lõikeala hoiab tegelase kaadrite vahetumisel samas asukohas.
+        ala = None
+
+        for pilt in pildid:
+            kaadri_ala = pilt.get_bounding_rect(min_alpha=100)
+
+            if kaadri_ala.width > 0 and kaadri_ala.height > 0:
+                if ala is None:
+                    ala = kaadri_ala
+                else:
+                    ala.union_ip(kaadri_ala)
+
+        if ala is None:
+            raise ValueError(
+                f"Tegelase animatsioonikaadrid on tühjad: {kaust}"
             )
 
+        # Lisame väikese varu ja piirame lõikeala pildi servadega.
         ala.inflate_ip(4, 4)
-        ala.clamp_ip(pildid[0].get_rect())
+        ala = ala.clip(pildid[0].get_rect())
 
-        # Muudame piltide suurust,
-        # säilitades originaalsed proportsioonid.
+        # Skaleerime kaadrid kokkupõrkeala mõõtmetesse, säilitades proportsioonid.
         suhe = min(
             self.rect.width / ala.width,
             self.rect.height / ala.height
@@ -59,94 +93,85 @@ class Mangija:
             max(1, round(ala.height * suhe))
         )
 
-        # Kasutame scale(), et säilitada pixel art'i teravus.
-        self.kaadrid = [
-            pygame.transform.scale(
-                pilt.subsurface(ala), moot
-            )
+        # scale() säilitab pixel art'i teravuse.
+        return [
+            pygame.transform.scale(pilt.subsurface(ala), moot)
             for pilt in pildid
         ]
 
-        # Animatsiooni algsed parameetrid
-        self.kaadri_indeks = 0
-        self.animatsiooni_aeg = 0.0
-        self.kaadri_kestus = 0.11
-
-    def kasitle_sisendit(self):
+    def kasitle_sisendit(self, dt):
+        """Liigutab mängijat vastavalt vajutatud klahvidele."""
         klahvid = pygame.key.get_pressed()
+        liikumine = self.kiirus * dt
 
+        # Säilitame algse juhtimise: korraga saab liikuda ühes suunas.
         if klahvid[pygame.K_a] or klahvid[pygame.K_LEFT]:
-            self.rect.x -= self.kiirus
+            self.x -= liikumine
         elif klahvid[pygame.K_d] or klahvid[pygame.K_RIGHT]:
-            self.rect.x += self.kiirus
+            self.x += liikumine
         elif klahvid[pygame.K_w] or klahvid[pygame.K_UP]:
-            self.rect.y -= self.kiirus
+            self.y -= liikumine
         elif klahvid[pygame.K_s] or klahvid[pygame.K_DOWN]:
-            self.rect.y += self.kiirus
+            self.y += liikumine
 
     def piira_liikumist(self):
-        # Takistame mängijal ekraanilt välja liikumist.
-        if self.rect.left < 0:
-            self.rect.left = 0
-        if self.rect.right > LAIUS:
-            self.rect.right = LAIUS
-        if self.rect.top < 0:
-            self.rect.top = 0
-        if self.rect.bottom > KÕRGUS:
-            self.rect.bottom = KÕRGUS
+        """Hoiab mängija ekraani servade ja HUD-i vahel."""
+
+        # Piirame täpset asukohta enne täisarvudeks ümardamist.
+        self.x = max(0, min(self.x, LAIUS - self.rect.width))
+        self.y = max(
+            HUD_ALUMINE_PIIR,
+            min(self.y, KÕRGUS - self.rect.height)
+        )
+
+        self.rect.topleft = (round(self.x), round(self.y))
 
     def uuenda_animatsiooni(self, dt):
-        # Tegelane jookseb pidevalt,
-        # ka siis, kui klahve ei vajutata.
+        """Vahetab jooksuanimatsiooni kaadreid vastavalt möödunud ajale."""
+
+        # Tegelane jookseb pidevalt, ka siis, kui klahve ei vajutata.
         self.animatsiooni_aeg += dt
 
-        while self.animatsiooni_aeg >= self.kaadri_kestus:
-            self.animatsiooni_aeg -= self.kaadri_kestus
-
+        # Vajadusel liigume ühe uuendusega edasi mitu animatsioonikaadrit.
+        while self.animatsiooni_aeg >= KAADRI_KESTUS:
+            self.animatsiooni_aeg -= KAADRI_KESTUS
             self.kaadri_indeks = (
                 self.kaadri_indeks + 1
             ) % len(self.kaadrid)
 
     def uuenda(self, dt=1 / FPS):
-        self.kasitle_sisendit()
+        """Uuendab mängija asukohta ja animatsiooni (dt sekundites)."""
+        self.kasitle_sisendit(dt)
         self.piira_liikumist()
         self.uuenda_animatsiooni(dt)
 
     def joonista(self, ekraan, tabamus=0):
-        # Jooksuanimatsiooni praegune kaader
+        """Joonistab mängija koos võimaliku punase tabamusefektiga."""
         pilt = self.kaadrid[self.kaadri_indeks]
 
-        # Punane vilgatus takistusega kokkupõrkel
         if tabamus > 0:
+            # Muudame koopiat, et algne animatsioonikaader ei jääks punaseks.
             pilt = pilt.copy()
-
-            tugevus = min(1, tabamus / 0.22)
+            tugevus = min(1, tabamus / TABAMUSE_KESTUS)
 
             pilt.fill(
                 (round(105 * tugevus), 0, 0),
                 special_flags=pygame.BLEND_RGB_ADD
             )
 
-        # Joondame pildi tegelase kokkupõrkeala järgi
-        asukoht = pilt.get_rect(
-            midbottom=self.rect.midbottom
-        )
-
+        # Joondame graafika kokkupõrkeala alumise serva keskele.
+        asukoht = pilt.get_rect(midbottom=self.rect.midbottom)
         ekraan.blit(pilt, asukoht)
 
-
-    def kaota_elu(self):
-        self.elud -= 1
-
-    def lisa_elu(self):
-        if self.elud < MAX_ELUD:
-            self.elud += 1
-
     def algseadista(self, x, y):
-        self.rect.x = x
-        self.rect.y = y
-        self.elud = 3
+        """Taastab algasukoha ja animatsiooni ilma pilte uuesti laadimata."""
+
+        # Rect kasutab täisarve. Säilitame täpse asukoha ujukomaarvudena,
+        # et väikeste liikumissammude ümardamisvead ei kuhjuks.
+        self.x = float(x)
+        self.y = float(y)
+
+        self.piira_liikumist()
 
         self.kaadri_indeks = 0
         self.animatsiooni_aeg = 0.0
-

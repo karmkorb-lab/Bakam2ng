@@ -3,40 +3,129 @@ Projekt: Bakamäng
 Autorid: Merilin-Grete Kakko, Karm Korb
 Fail: main.py
 
-Kirjeldus:
-Käivitab mängu, haldab avamenüüd, esemete ilmumist,
-kokkupõrkeid, animatsioone ja visuaalseid efekte.
-Kuvab EAP-de, motivatsiooni ja semestri näitajad.
+Kirjeldus: Käivitab mängu ja haldab mängutsüklit, esemete ilmumist,
+kokkupõrkeid, statistikat ning mängu lõppemist.
 """
 
 import random
-import pygame
 from pathlib import Path
 
-from hud import HUD
-from menuu import avamenuu
+import pygame
+
 from efektid import Efektid
 from esemed import Ese
+from hud import HUD, TEATE_KESTUS_MS
 from mangija import Mangija
+from menuu import avamenuu
 from punktid import kontrolli_kokkuporkeid
 from seaded import (
     FPS, KÕRGUS, LAIUS,
-    MANGIJA_KORGUS, MANGIJA_LAIUS,
-    VALGE
+    MANGIJA_KORGUS, MANGIJA_LAIUS, VALGE
 )
 
-# Esialgu mängime ühte semestrit.
+TAUSTADE_KAUST = Path(__file__).resolve().parent / "assets" / "taustad"
+
+# Mängureeglid: praegu on rakendatud ainult esimene semester.
 MAX_MOTIVATSIOON = 100
 SEMESTRI_EAP = 30
+SEMESTRITE_ARV = 6
+HUD_ALUMINE_PIIR = 96
+
+# Esemete kiirus (px/s) ja ilmumise ajad (sekundites).
 ESEME_KIIRUS = 360
 ESEME_ILMUMISE_VAHE = 0.75
 STIPI_ILMUMISE_AEG = 10
+TAKISTUSE_SIHTIMISE_TOENAOSUS = 0.75
 
-# Kasutajaliidese värvid
+# Suurem kaal tähendab suuremat ilmumise tõenäosust.
+# Stipendium ilmub eraldi ajastuse alusel ega kuulu juhuvalikusse.
+ESEMETE_KAALUD = {
+    "a": 10,
+    "kummipart": 10,
+    "läpakas": 10,
+    "energiajook": 9,
+    "kohv": 9,
+    "bug": 18,
+    "f": 18,
+    "kell": 16
+}
+
+# Kokkupõrketeadete ja lõpuvaate värvid.
 ROHELINE = (67, 196, 114)
 SININE = (75, 156, 239)
 PUNANE = (233, 81, 81)
 KULDNE = (245, 190, 50)
+
+TEADETE_VARVID = {
+    "eap": SININE,
+    "booster": ROHELINE,
+    "megabooster": KULDNE,
+    "takistus": PUNANE
+}
+
+
+def lae_taust(failinimi):
+    """Laadib taustapildi ja kohandab selle ekraani mõõtmetega."""
+    pilt = pygame.image.load(str(TAUSTADE_KAUST / failinimi)).convert()
+    return pygame.transform.scale(pilt, (LAIUS, KÕRGUS))
+
+
+def loo_ese(liik, mangija):
+    """Loob määratud liiki eseme ekraani ülaserva taha."""
+    ese = Ese(liik, 0, 0)
+
+    # Ese peab alustama täielikult väljaspool nähtavat mänguala.
+    # Sünkroniseerime ka liikumisel kasutatava täpse y-koordinaadi.
+    ese.rect.bottom = 0
+    ese.y = float(ese.rect.y)
+
+    # Osa takistusi ilmub mängija praeguse x-koordinaadi järgi.
+    if (ese.tyyp == "takistus"
+            and random.random() < TAKISTUSE_SIHTIMISE_TOENAOSUS):
+        x = mangija.rect.centerx - ese.rect.width // 2
+    else:
+        x = random.randint(0, LAIUS - ese.rect.width)
+
+    # Takistame ka sihitud esemel ekraani servast välja ulatumist.
+    ese.rect.x = max(0, min(x, LAIUS - ese.rect.width))
+    return ese
+
+
+def loo_juhuslik_ese(mangija):
+    """Valib tavalise eseme liigi vastavalt ilmumiskaaludele."""
+    liik = random.choices(
+        list(ESEMETE_KAALUD),
+        weights=list(ESEMETE_KAALUD.values()),
+        k=1
+    )[0]
+    return loo_ese(liik, mangija)
+
+
+def joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus):
+    """Kuvab mängukorra tulemuse ja taaskäivitamise juhise."""
+    if lopp_pohjus == "motivatsioon":
+        lopp_tekst = "Motivatsioon sai otsa!"
+        lopp_varv = PUNANE
+        selgitus = "Alusta semestrit uuesti."
+    else:
+        lopp_tekst = f"{SEMESTRI_EAP} EAP koos!"
+        lopp_varv = SININE
+        selgitus = "Semester läbitud (prototüüp)."
+
+    pealkiri = suur_font.render(lopp_tekst, True, lopp_varv)
+    selgituse_tekst = font.render(selgitus, True, VALGE)
+    uuesti_tekst = font.render("Vajuta R, et uuesti mängida", True, VALGE)
+
+    kesk_x = LAIUS // 2
+    kesk_y = KÕRGUS // 2
+
+    ekraan.blit(pealkiri, pealkiri.get_rect(center=(kesk_x, kesk_y - 35)))
+    ekraan.blit(selgituse_tekst, selgituse_tekst.get_rect(
+        center=(kesk_x, kesk_y + 25)
+    ))
+    ekraan.blit(uuesti_tekst, uuesti_tekst.get_rect(
+        center=(kesk_x, kesk_y + 70)
+    ))
 
 
 def main():
@@ -49,52 +138,21 @@ def main():
 
     font = pygame.font.SysFont("arial", 23)
     suur_font = pygame.font.SysFont("arial", 44)
-
-    # Kasutajaliides ja visuaalsed efektid
     hud = HUD()
     efektid = Efektid()
 
-    # Taustapiltide kaust
-    taustade_kaust = (
-        Path(__file__).resolve().parent
-        / "assets"
-        / "taustad"
-    )
-
-    # Mängu taustapilt
-    taust = pygame.image.load(
-        str(taustade_kaust / "delta.png")
-    ).convert()
-
-    taust = pygame.transform.scale(
-        taust, (LAIUS, KÕRGUS)
-    )
-
-    # Avamenüü taustapilt
-    menuu_taust = pygame.image.load(
-        str(taustade_kaust / "deltamenuu.png")
-    ).convert()
-
-    menuu_taust = pygame.transform.scale(
-        menuu_taust, (LAIUS, KÕRGUS)
-    )
-
-    # Karakteri valimine
+    taust = lae_taust("delta.png")
+    menuu_taust = lae_taust("deltamenuu.png")
     valitud_tegelane = avamenuu(ekraan, menuu_taust)
 
-    # Kui mängija sulgeb avamenüü
     if valitud_tegelane is None:
         pygame.quit()
         return
 
-    # Mängija algpositsioon
-    algne_x = LAIUS // 2 - MANGIJA_LAIUS // 2
+    # Mängija alustab ekraani allosas horisontaalselt keskel.
+    algne_x = (LAIUS - MANGIJA_LAIUS) // 2
     algne_y = KÕRGUS - MANGIJA_KORGUS - 20
-
-    mangija = Mangija(
-        algne_x, algne_y, valitud_tegelane
-    )
-
+    mangija = Mangija(algne_x, algne_y, valitud_tegelane)
     esemed = []
 
     # Mängu statistika
@@ -102,280 +160,137 @@ def main():
     eap = 0
     semester = 1
 
-    # Aja arvestamine
-    ilmumise_aeg = 0
-    mangus_aeg = 0
+    # Esemete ilmumise ajastus
+    aeg_viimasest_ilmumisest = 0.0
+    mangu_kestus = 0.0
     stipp_ilmunud = False
 
     # Kokkupõrketeated
     teade = ""
-    teate_lopp = 0
+    teate_lopp_ms = 0
     teate_varv = VALGE
 
-    # Mängu olek
-    mang_tootab = True
-    mang_labi = False
+    # None tähendab aktiivset mängu; muu väärtus näitab lõppemise põhjust.
     lopp_pohjus = None
+    mang_tootab = True
 
-    # Nullime avamenüüs veedetud aja
+    # Avamenüüs veedetud aeg ei kuulu mänguaja hulka.
     taimer.tick()
 
     while mang_tootab:
+        # dt on eelmisest kaadrist möödunud aeg sekundites.
         dt = taimer.tick(FPS) / 1000
 
-        # Sündmuste kontroll
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 mang_tootab = False
+                break
 
-            # R alustab sama semestri prototüübi uuesti
-            if (
-                event.type == pygame.KEYDOWN
-                and mang_labi
-                and event.key == pygame.K_r
-            ):
-                mangija = Mangija(
-                    algne_x,
-                    algne_y,
-                    valitud_tegelane
-                )
-
-                esemed = []
-
-                # Nullime eelmise mängukorra efektid
+            # R alustab pärast võitu või kaotust uue mängukorra.
+            if (event.type == pygame.KEYDOWN
+                    and event.key == pygame.K_r
+                    and lopp_pohjus is not None):
+                # Kasutame juba laaditud mängija animatsioonikaadreid.
+                mangija.algseadista(algne_x, algne_y)
+                esemed.clear()
                 efektid.algseadista()
 
                 motivatsioon = MAX_MOTIVATSIOON
                 eap = 0
+                semester = 1
 
-                ilmumise_aeg = 0
-                mangus_aeg = 0
+                aeg_viimasest_ilmumisest = 0.0
+                mangu_kestus = 0.0
                 stipp_ilmunud = False
 
                 teade = ""
-                teate_lopp = 0
+                teate_lopp_ms = 0
                 teate_varv = VALGE
-
-                mang_labi = False
                 lopp_pohjus = None
+                dt = 0.0
 
         if not mang_tootab:
             break
 
-        # Mängu tausta joonistamine
         ekraan.blit(taust, (0, 0))
 
-        if not mang_labi:
-            # Mängija liikumine ja animatsioon
+        if lopp_pohjus is None:
+            # --- Mängu oleku uuendamine ---
             mangija.uuenda(dt)
-
-            # Efektide animatsioonide uuendamine
             efektid.uuenda(dt)
 
-            # Mängija ei liigu floating HUD-i taha
-            mangija.rect.top = max(
-                mangija.rect.top, 96
-            )
+            # Mängija ei tohi liikuda HUD-i paneelide taha.
+            mangija.rect.top = max(mangija.rect.top, HUD_ALUMINE_PIIR)
 
-            # Aja arvestamine
-            ilmumise_aeg += dt
-            mangus_aeg += dt
+            # Mänguaeg edeneb ainult aktiivse mängukorra ajal.
+            aeg_viimasest_ilmumisest += dt
+            mangu_kestus += dt
 
-            # Kuldne ese ilmub ühe mängukorra jooksul korra
-            if (
-                mangus_aeg >= STIPI_ILMUMISE_AEG
-                and not stipp_ilmunud
-            ):
-                stipendium = Ese("stipp", 0, -60)
-
-                stipendium.rect.x = random.randint(
-                    0,
-                    LAIUS - stipendium.rect.width
-                )
-
-                esemed.append(stipendium)
+            # Stipendium ilmub ühe mängukorra jooksul ainult üks kord.
+            if mangu_kestus >= STIPI_ILMUMISE_AEG and not stipp_ilmunud:
+                esemed.append(loo_ese("stipp", mangija))
                 stipp_ilmunud = True
 
-            # Tavaliste esemete genereerimine
-            if ilmumise_aeg >= ESEME_ILMUMISE_VAHE:
-                liik = random.choices(
-                    [
-                        "a", "kummipart", "läpakas",
-                        "energiajook", "kohv",
-                        "bug", "f", "kell"
-                    ],
-                    weights=[
-                        10, 10, 10,
-                        9, 9,
-                        18, 18, 16
-                    ],
-                    k=1
-                )[0]
+            if aeg_viimasest_ilmumisest >= ESEME_ILMUMISE_VAHE:
+                esemed.append(loo_juhuslik_ese(mangija))
 
-                uus_ese = Ese(liik, 0, -90)
+                # Säilitame ajastuse ülejäägi, et intervall ei nihkuks.
+                aeg_viimasest_ilmumisest -= ESEME_ILMUMISE_VAHE
 
-                # Osa takistusi ilmub mängija teele
-                if (
-                    uus_ese.tyyp == "takistus"
-                    and random.random() < 0.75
-                ):
-                    x = (
-                        mangija.rect.centerx
-                        - uus_ese.rect.width // 2
-                    )
-                else:
-                    x = random.randint(
-                        0,
-                        LAIUS - uus_ese.rect.width
-                    )
-
-                # Ese jääb ekraani piiridesse
-                uus_ese.rect.x = max(
-                    0,
-                    min(x, LAIUS - uus_ese.rect.width)
-                )
-
-                esemed.append(uus_ese)
-                ilmumise_aeg = 0
-
-            # Esemete liigutamine
+            # Läbime nimekirja koopiat, et saaksime väljunud esemed eemaldada.
             for ese in esemed[:]:
                 ese.liiguta(ESEME_KIIRUS, dt)
-
                 if ese.ekraanilt_valjas():
                     esemed.remove(ese)
 
-            # Salvestame statistika enne kokkupõrkeid
+            # --- Kokkupõrked ja punktiarvestus ---
             vana_eap = eap
             vana_motivatsioon = motivatsioon
 
-            # Salvestame kokkupõrkavad esemed
-            # enne nende eemaldamist
-            tabatud_esemed = [
-                ese for ese in esemed
-                if mangija.rect.colliderect(ese.rect)
-            ]
-
-            # Kokkupõrked ja statistika muutused
+            # Tuvastame kokkupõrked ühe korra ja saame tabatud esemed efektide jaoks
             (
                 eap_muutus,
-                moti_muutus,
+                motivatsiooni_muutus,
                 uus_teade,
-                teate_tyyp
-            ) = kontrolli_kokkuporkeid(
-                mangija.rect, esemed
-            )
+                teate_tyyp,
+                tabatud_esemed
+            ) = kontrolli_kokkuporkeid(mangija.rect, esemed)
 
-            # Tekitame iga tabatud eseme juures
-            # värvilised osakesed
             for ese in tabatud_esemed:
                 efektid.kokkuporge(ese)
 
-            # Piirame EAP-d 30 ja motivatsiooni 100-ga
-            eap = max(
-                0,
-                min(SEMESTRI_EAP, eap + eap_muutus)
-            )
+            # Statistika peab jääma lubatud piiridesse ka mitme kokkupõrke korral.
+            eap = max(0, min(SEMESTRI_EAP, eap + eap_muutus))
+            motivatsioon = max(0, min(
+                MAX_MOTIVATSIOON, motivatsioon + motivatsiooni_muutus
+            ))
 
-            motivatsioon = max(
-                0,
-                min(
-                    MAX_MOTIVATSIOON,
-                    motivatsioon + moti_muutus
-                )
-            )
-
-            # Statbaride helenduse aktiveerimine
             efektid.statistika_muutus(
-                vana_eap,
-                eap,
-                vana_motivatsioon,
-                motivatsioon
+                vana_eap, eap, vana_motivatsioon, motivatsioon
             )
 
-            # Allesjäänud esemete animeeritud joonistamine
+            if uus_teade is not None:
+                teade = uus_teade
+                teate_lopp_ms = pygame.time.get_ticks() + TEATE_KESTUS_MS
+                teate_varv = TEADETE_VARVID.get(teate_tyyp, VALGE)
+
+            # --- Mänguala joonistamine ---
             for ese in esemed:
                 efektid.joonista_ese(ekraan, ese)
 
-            # Kokkupõrke visuaalne tagasiside
-            if uus_teade is not None:
-                teade = uus_teade
-
-                teate_lopp = (
-                    pygame.time.get_ticks() + 1000
-                )
-
-                teate_varv = {
-                    "eap": SININE,
-                    "booster": ROHELINE,
-                    "megabooster": KULDNE,
-                    "takistus": PUNANE
-                }.get(teate_tyyp, VALGE)
-
-            # Mängija joonistamine koos tabamusefektiga
-            mangija.joonista(
-                ekraan, efektid.tabamus
-            )
-
-            # Värviliste osakeste joonistamine
+            mangija.joonista(ekraan, efektid.tabamus)
             efektid.joonista_osakesed(ekraan)
 
-            # Ajutine ühe semestri lõpu kontroll
+            # Kui mõlemad lõputingimused täituvad korraga, on kaotus ülimuslik.
             if motivatsioon == 0:
-                mang_labi = True
                 lopp_pohjus = "motivatsioon"
-
             elif eap == SEMESTRI_EAP:
-                mang_labi = True
                 lopp_pohjus = "eap"
 
         else:
-            # Mängu lõpu ekraan
-            if lopp_pohjus == "motivatsioon":
-                lopp_tekst = "Motivatsioon sai otsa!"
-                lopp_varv = PUNANE
-                selgitus = "Alusta semestrit uuesti."
-            else:
-                lopp_tekst = "30 EAP koos!"
-                lopp_varv = SININE
-                selgitus = "Semester läbitud (prototüüp)."
+            joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus)
 
-            pealkiri = suur_font.render(
-                lopp_tekst, True, lopp_varv
-            )
-
-            selgituse_tekst = font.render(
-                selgitus, True, VALGE
-            )
-
-            uuesti_tekst = font.render(
-                "Vajuta R, et uuesti mängida",
-                True,
-                VALGE
-            )
-
-            ekraan.blit(
-                pealkiri,
-                pealkiri.get_rect(
-                    center=(LAIUS // 2, KÕRGUS // 2 - 35)
-                )
-            )
-
-            ekraan.blit(
-                selgituse_tekst,
-                selgituse_tekst.get_rect(
-                    center=(LAIUS // 2, KÕRGUS // 2 + 25)
-                )
-            )
-
-            ekraan.blit(
-                uuesti_tekst,
-                uuesti_tekst.get_rect(
-                    center=(LAIUS // 2, KÕRGUS // 2 + 70)
-                )
-            )
-
-        # Floating HUD
+        # HUD kuvatakse nii aktiivse mängu kui ka lõpuvaate ajal.
         hud.joonista(
             ekraan,
             eap=eap,
@@ -383,26 +298,17 @@ def main():
             semester=semester,
             max_eap=SEMESTRI_EAP,
             max_motivatsioon=MAX_MOTIVATSIOON,
-            semestreid=6
+            semestreid=SEMESTRITE_ARV
         )
 
-        if not mang_labi:
-            # Statbaride visuaalsed efektid
-            efektid.joonista_hud(
-                ekraan,
-                motivatsioon,
-                MAX_MOTIVATSIOON
-            )
-
-            # Animeeritud kokkupõrketeade
+        if lopp_pohjus is None:
+            efektid.joonista_hud(ekraan, motivatsioon, MAX_MOTIVATSIOON)
             hud.joonista_teade(
-                ekraan,
-                teade,
-                teate_varv,
-                teate_lopp - pygame.time.get_ticks()
+                ekraan, teade, teate_varv,
+                teate_lopp_ms - pygame.time.get_ticks()
             )
 
-        # Ekraani värskendamine
+        # Kuvame valmis joonistatud kaadri ekraanil.
         pygame.display.flip()
 
     pygame.quit()
