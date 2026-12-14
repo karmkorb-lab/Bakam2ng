@@ -6,17 +6,12 @@ Fail: menuu.py
 Kirjeldus: Kuvab avamenüü ja võimaldab valida mängija tegelase.
 """
 
-from pathlib import Path
-
 import pygame
-from mangija import KAADRITE_ARV, MANGIJATE_KAUST
-from seaded import FPS
-
-
-FONDI_TEE = (
-    Path(__file__).resolve().parent
-    / "assets" / "fonts" / "PixelifySans-Regular.ttf"
+from seaded import (
+    FPS, KAADRITE_ARV, MANGIJATE_KAUST, FONDI_TEE,
+    SEMESTRI_EAP, SEMESTRITE_ARV
 )
+
 
 # Menüü kujundus põhineb fikseeritud sisemisel resolutsioonil.
 MENUU_LAIUS = 800
@@ -64,6 +59,7 @@ def paneel(pind, rect, taust, aar):
         (x + laius - nurk, y + korgus), (x + nurk, y + korgus),
         (x, y + korgus - nurk), (x, y + nurk)
     ]
+
     pygame.draw.polygon(pind, taust, punktid)
     pygame.draw.polygon(pind, aar, punktid, 2)
 
@@ -114,8 +110,10 @@ def lae_eelvaade(kaust):
         try:
             idle_pilt = pygame.image.load(str(idle_tee)).convert_alpha()
             ala = idle_pilt.get_bounding_rect(min_alpha=100)
+
             if ala.width > 0 and ala.height > 0:
                 pilt = idle_pilt
+
         except (pygame.error, OSError) as viga:
             print(f"Eelvaatepilti ei õnnestunud laadida: {idle_tee}. {viga}")
 
@@ -232,6 +230,7 @@ def avamenuu(ekraan, taust):
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     return None
+
                 if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and valitud:
                     return valitud
 
@@ -253,11 +252,16 @@ def avamenuu(ekraan, taust):
         tekst(pind, suur_font, "BAKAMÄNG", 402, 72, (12, 16, 23))
         tekst(pind, suur_font, "BAKAMÄNG", 400, 69)
         tekst(pind, keskmine_font, "Informaatikatudengi ellujäämismäng", 400, 121)
+
         tekst(pind, vaike_font,
               "Kogu ainepunkte, väldi takistusi ja hoia motivatsiooni.",
               400, 153, HALL)
-        tekst(pind, vaike_font, "6 semestrit. 180 EAP-d. Üks diplom.",
+
+        tekst(pind, vaike_font,
+              f"{SEMESTRITE_ARV} semestrit. "
+              f"{SEMESTRITE_ARV * SEMESTRI_EAP} EAP-d. Üks diplom.",
               400, 176, HALL)
+
         tekst(pind, keskmine_font, "VALI OMA TEGELANE", 400, 219)
 
         for (nimi, silt), kaart in zip(TEGELASED, kaardid):
@@ -279,6 +283,7 @@ def avamenuu(ekraan, taust):
         paneel(pind, nupp, nupu_varv, nupu_aar)
         tekst(pind, nupp_font, "MÄNGI", nupp.centerx, nupp.centery, (20, 35, 53))
         tekst(pind, vaike_font, juhis, 400, 528, HALL)
+
         tekst(pind, vaike_font, "Loonud Merilin-Grete Kakko ja Karm Korb",
               400, 573, HALL)
 

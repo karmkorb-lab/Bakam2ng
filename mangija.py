@@ -6,22 +6,15 @@ Fail: mangija.py
 Kirjeldus: Haldab mängija liikumist, kokkupõrkeala ja animatsiooni.
 """
 
-from pathlib import Path
-
 import pygame
 from seaded import (
     FPS, LAIUS, KÕRGUS,
-    MANGIJA_LAIUS, MANGIJA_KORGUS, MANGIJA_KIIRUS
+    MANGIJA_LAIUS, MANGIJA_KORGUS, MANGIJA_KIIRUS,
+    MANGIJATE_KAUST, KAADRITE_ARV, HUD_ALUMINE_PIIR, TABAMUSE_KESTUS
 )
 
 
-MANGIJATE_KAUST = Path(__file__).resolve().parent / "assets" / "mangijad"
-KAADRITE_ARV = 5
 KAADRI_KESTUS = 0.11  # sekundites
-
-# Praegu on need väärtused kasutusel ka main.py ja efektid.py failides.
-HUD_ALUMINE_PIIR = 96
-TABAMUSE_KESTUS = 0.22  # sekundites
 
 
 class Mangija:
@@ -29,10 +22,7 @@ class Mangija:
 
     def __init__(self, x, y, tegelane="poiss_1"):
         self.rect = pygame.Rect(x, y, MANGIJA_LAIUS, MANGIJA_KORGUS)
-
-        # Seadetes on kiirus veel pikslites kaadri kohta 60 FPS juures.
-        # Teisendame selle piksliteks sekundis.
-        self.kiirus = MANGIJA_KIIRUS * 60
+        self.kiirus = MANGIJA_KIIRUS
 
         self.kaadrid = self._lae_kaadrid(tegelane)
         self.algseadista(x, y)

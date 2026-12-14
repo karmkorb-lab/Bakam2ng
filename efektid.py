@@ -11,33 +11,27 @@ import random
 from copy import copy
 
 import pygame
+from seaded import (
+    HUD_SERV, HUD_VAHE, HUD_Y, HUD_KESKOSA_LAIUS, HUD_PANEELI_KORGUS,
+    HUD_SININE, HUD_ROHELINE, HUD_PUNANE, TABAMUSE_KESTUS,
+    MAX_MOTIVATSIOON, MADALA_MOTIVATSIOONI_PIIR
+)
 
 
 # Efektide värvid
-SININE = (101, 156, 233)
-ROHELINE = (125, 206, 142)
-PUNANE = (235, 98, 98)
 KULDNE = (245, 204, 100)
 
 VARVID = {
-    "eap": SININE,
-    "booster": ROHELINE,
-    "takistus": PUNANE,
+    "eap": HUD_SININE,
+    "booster": HUD_ROHELINE,
+    "takistus": HUD_PUNANE,
     "megabooster": KULDNE
 }
 
 # Efektide kestused sekundites ja osakeste kiirendus (px/s²)
-TABAMUSE_KESTUS = 0.22
 HUD_HELENDUSE_KESTUS = 0.85
 HUD_HELENDUSE_HAJUMISE_KESTUS = 0.60
 OSAKESTE_GRAVITATSIOON = 90
-
-# HUD-i mõõtmed peavad vastama hud.py mõõtmetele (pikslites).
-HUD_SERV = 20
-HUD_VAHE = 30
-HUD_Y = 20
-HUD_KESKOSA_LAIUS = 160
-HUD_PANEELI_KORGUS = 64
 
 
 class Efektid:
@@ -55,7 +49,7 @@ class Efektid:
         self.tabamus = 0.0
         self.eap_helendus = 0.0
         self.motivatsiooni_helendus = 0.0
-        self.motivatsiooni_varv = ROHELINE
+        self.motivatsiooni_varv = HUD_ROHELINE
 
     def uuenda(self, dt):
         """Uuendab efektide taimereid ja osakeste asukohti."""
@@ -190,7 +184,7 @@ class Efektid:
         if motivatsioon != vana_moti:
             self.motivatsiooni_helendus = HUD_HELENDUSE_KESTUS
             self.motivatsiooni_varv = (
-                ROHELINE if motivatsioon > vana_moti else PUNANE
+                HUD_ROHELINE if motivatsioon > vana_moti else HUD_PUNANE
             )
 
     def joonista_osakesed(self, ekraan):
@@ -209,8 +203,10 @@ class Efektid:
             pygame.draw.rect(
                 pind,
                 (*osake["varv"], alpha),
-                (round(osake["x"]), round(osake["y"]),
-                 osake["suurus"], osake["suurus"])
+                (
+                    round(osake["x"]), round(osake["y"]),
+                    osake["suurus"], osake["suurus"]
+                )
             )
 
         ekraan.blit(pind, (0, 0))
@@ -236,7 +232,7 @@ class Efektid:
         pygame.draw.polygon(pind, (*varv, alpha), punktid, 3)
         ekraan.blit(pind, (x, HUD_Y))
 
-    def joonista_hud(self, ekraan, motivatsioon, max_motivatsioon=100):
+    def joonista_hud(self, ekraan, motivatsioon, max_motivatsioon=MAX_MOTIVATSIOON):
         """Joonistab EAP- ja motivatsioonipaneelide helenduse."""
         ekraani_laius = ekraan.get_width()
 
@@ -247,7 +243,7 @@ class Efektid:
 
         # Helendus püsib alguses täistugevusel ja hajub viimase 0,6 s jooksul.
         self._helenda(
-            ekraan, HUD_SERV, laius, SININE,
+            ekraan, HUD_SERV, laius, HUD_SININE,
             self.eap_helendus / HUD_HELENDUSE_HAJUMISE_KESTUS
         )
 
@@ -259,7 +255,7 @@ class Efektid:
                 self.motivatsiooni_helendus / HUD_HELENDUSE_HAJUMISE_KESTUS
             )
 
-        elif 0 < motivatsioon <= max_motivatsioon * 0.25:
+        elif 0 < motivatsioon <= max_motivatsioon * MADALA_MOTIVATSIOONI_PIIR:
             # Madala motivatsiooni korral pulseerib punane hoiatusääris.
             tugevus = 0.18 + 0.22 * (1 + math.sin(self.aeg * 5)) / 2
-            self._helenda(ekraan, x, laius, PUNANE, tugevus)
+            self._helenda(ekraan, x, laius, HUD_PUNANE, tugevus)

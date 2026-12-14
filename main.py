@@ -8,47 +8,25 @@ kokkupõrkeid, statistikat ning mängu lõppemist.
 """
 
 import random
-from pathlib import Path
 
 import pygame
 
 from efektid import Efektid
 from esemed import Ese
-from hud import HUD, TEATE_KESTUS_MS
+from hud import HUD
 from mangija import Mangija
 from menuu import avamenuu
 from punktid import kontrolli_kokkuporkeid
 from seaded import (
-    FPS, KÕRGUS, LAIUS,
-    MANGIJA_KORGUS, MANGIJA_LAIUS, VALGE
+    ASSETS_KAUST, FPS, KÕRGUS, LAIUS,
+    MANGIJA_KORGUS, MANGIJA_LAIUS, VALGE,
+    MAX_MOTIVATSIOON, SEMESTRI_EAP, SEMESTRITE_ARV,
+    ESEME_KIIRUS, ESEME_ILMUMISE_VAHE, STIPI_ILMUMISE_AEG,
+    TAKISTUSE_SIHTIMISE_TOENAOSUS, ESEMETE_KAALUD, TEATE_KESTUS_MS
 )
 
-TAUSTADE_KAUST = Path(__file__).resolve().parent / "assets" / "taustad"
 
-# Mängureeglid: praegu on rakendatud ainult esimene semester.
-MAX_MOTIVATSIOON = 100
-SEMESTRI_EAP = 30
-SEMESTRITE_ARV = 6
-HUD_ALUMINE_PIIR = 96
-
-# Esemete kiirus (px/s) ja ilmumise ajad (sekundites).
-ESEME_KIIRUS = 360
-ESEME_ILMUMISE_VAHE = 0.75
-STIPI_ILMUMISE_AEG = 10
-TAKISTUSE_SIHTIMISE_TOENAOSUS = 0.75
-
-# Suurem kaal tähendab suuremat ilmumise tõenäosust.
-# Stipendium ilmub eraldi ajastuse alusel ega kuulu juhuvalikusse.
-ESEMETE_KAALUD = {
-    "a": 10,
-    "kummipart": 10,
-    "läpakas": 10,
-    "energiajook": 9,
-    "kohv": 9,
-    "bug": 18,
-    "f": 18,
-    "kell": 16
-}
+TAUSTADE_KAUST = ASSETS_KAUST / "taustad"
 
 # Kokkupõrketeadete ja lõpuvaate värvid.
 ROHELINE = (67, 196, 114)
@@ -98,6 +76,7 @@ def loo_juhuslik_ese(mangija):
         weights=list(ESEMETE_KAALUD.values()),
         k=1
     )[0]
+
     return loo_ese(liik, mangija)
 
 
@@ -119,10 +98,14 @@ def joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus):
     kesk_x = LAIUS // 2
     kesk_y = KÕRGUS // 2
 
-    ekraan.blit(pealkiri, pealkiri.get_rect(center=(kesk_x, kesk_y - 35)))
+    ekraan.blit(pealkiri, pealkiri.get_rect(
+        center=(kesk_x, kesk_y - 35)
+    ))
+
     ekraan.blit(selgituse_tekst, selgituse_tekst.get_rect(
         center=(kesk_x, kesk_y + 25)
     ))
+
     ekraan.blit(uuesti_tekst, uuesti_tekst.get_rect(
         center=(kesk_x, kesk_y + 70)
     ))
@@ -152,6 +135,7 @@ def main():
     # Mängija alustab ekraani allosas horisontaalselt keskel.
     algne_x = (LAIUS - MANGIJA_LAIUS) // 2
     algne_y = KÕRGUS - MANGIJA_KORGUS - 20
+
     mangija = Mangija(algne_x, algne_y, valitud_tegelane)
     esemed = []
 
@@ -190,6 +174,7 @@ def main():
             if (event.type == pygame.KEYDOWN
                     and event.key == pygame.K_r
                     and lopp_pohjus is not None):
+
                 # Kasutame juba laaditud mängija animatsioonikaadreid.
                 mangija.algseadista(algne_x, algne_y)
                 esemed.clear()
@@ -219,9 +204,6 @@ def main():
             mangija.uuenda(dt)
             efektid.uuenda(dt)
 
-            # Mängija ei tohi liikuda HUD-i paneelide taha.
-            mangija.rect.top = max(mangija.rect.top, HUD_ALUMINE_PIIR)
-
             # Mänguaeg edeneb ainult aktiivse mängukorra ajal.
             aeg_viimasest_ilmumisest += dt
             mangu_kestus += dt
@@ -240,6 +222,7 @@ def main():
             # Läbime nimekirja koopiat, et saaksime väljunud esemed eemaldada.
             for ese in esemed[:]:
                 ese.liiguta(ESEME_KIIRUS, dt)
+
                 if ese.ekraanilt_valjas():
                     esemed.remove(ese)
 
@@ -247,7 +230,7 @@ def main():
             vana_eap = eap
             vana_motivatsioon = motivatsioon
 
-            # Tuvastame kokkupõrked ühe korra ja saame tabatud esemed efektide jaoks
+            # Tuvastame kokkupõrked ühe korra ja saame tabatud esemed efektide jaoks.
             (
                 eap_muutus,
                 motivatsiooni_muutus,
@@ -261,6 +244,7 @@ def main():
 
             # Statistika peab jääma lubatud piiridesse ka mitme kokkupõrke korral.
             eap = max(0, min(SEMESTRI_EAP, eap + eap_muutus))
+
             motivatsioon = max(0, min(
                 MAX_MOTIVATSIOON, motivatsioon + motivatsiooni_muutus
             ))
@@ -303,6 +287,7 @@ def main():
 
         if lopp_pohjus is None:
             efektid.joonista_hud(ekraan, motivatsioon, MAX_MOTIVATSIOON)
+
             hud.joonista_teade(
                 ekraan, teade, teate_varv,
                 teate_lopp_ms - pygame.time.get_ticks()

@@ -7,28 +7,21 @@ Kirjeldus: Kuvab mängija EAP-d, motivatsiooni, semestri edenemist
 ja ajutisi kokkupõrketeateid.
 """
 
-from pathlib import Path
-
 import pygame
+from seaded import (
+    FONDI_TEE, MAX_MOTIVATSIOON, SEMESTRI_EAP, SEMESTRITE_ARV,
+    MADALA_MOTIVATSIOONI_PIIR, TEATE_KESTUS_MS,
+    HUD_SERV, HUD_VAHE, HUD_Y, HUD_KESKOSA_LAIUS, HUD_PANEELI_KORGUS,
+    HUD_SININE, HUD_ROHELINE, HUD_PUNANE
+)
 
 
 # Kasutajaliidese värvid
-SININE = (101, 156, 233)
-ROHELINE = (125, 206, 142)
 KOLLANE = (233, 182, 90)
-PUNANE = (235, 98, 98)
 VALGE = (243, 245, 247)
 HALL = (181, 189, 200)
 
-# HUD-i mõõtmed peavad vastama efektid.py mõõtmetele (pikslites).
-HUD_SERV = 20
-HUD_VAHE = 30
-HUD_Y = 20
-HUD_KESKOSA_LAIUS = 160
-HUD_PANEELI_KORGUS = 64
-
 # Kokkupõrketeate animatsiooni parameetrid
-TEATE_KESTUS_MS = 1000
 TEATE_HAJUMISE_KESTUS_MS = 250
 TEATE_ALGNE_Y = 108
 TEATE_NIHE = 12
@@ -38,19 +31,14 @@ class HUD:
     """Kuvab mängu statistikat, muutmata selle väärtusi."""
 
     def __init__(self):
-        fondi_tee = (
-            Path(__file__).resolve().parent
-            / "assets" / "fonts" / "PixelifySans-Regular.ttf"
-        )
-
         # Kui kohandatud font puudub, kasutame süsteemifonti.
-        if fondi_tee.is_file():
+        if FONDI_TEE.is_file():
             try:
-                self.font = pygame.font.Font(str(fondi_tee), 20)
-                self.vaike_font = pygame.font.Font(str(fondi_tee), 15)
+                self.font = pygame.font.Font(str(FONDI_TEE), 20)
+                self.vaike_font = pygame.font.Font(str(FONDI_TEE), 15)
                 return
             except (pygame.error, OSError) as viga:
-                print(f"Fonti ei õnnestunud laadida: {fondi_tee}. {viga}")
+                print(f"Fonti ei õnnestunud laadida: {FONDI_TEE}. {viga}")
 
         self.font = pygame.font.SysFont("monospace", 18, bold=True)
         self.vaike_font = pygame.font.SysFont("monospace", 14)
@@ -146,7 +134,8 @@ class HUD:
             ))
 
     def joonista(self, ekraan, eap, motivatsioon, semester=1,
-                 max_eap=30, max_motivatsioon=100, semestreid=6):
+                 max_eap=SEMESTRI_EAP, max_motivatsioon=MAX_MOTIVATSIOON,
+                 semestreid=SEMESTRITE_ARV):
         """Joonistab EAP-, semestri- ja motivatsioonipaneelid."""
         ekraani_laius = ekraan.get_width()
 
@@ -160,16 +149,16 @@ class HUD:
         # Motivatsiooni värv näitab, kui lähedal on mängija kaotusele.
         suhe = max(0, min(1, motivatsioon / max_motivatsioon))
 
-        if suhe <= 0.25:
-            varv = PUNANE
+        if suhe <= MADALA_MOTIVATSIOONI_PIIR:
+            varv = HUD_PUNANE
         elif suhe <= 0.5:
             varv = KOLLANE
         else:
-            varv = ROHELINE
+            varv = HUD_ROHELINE
 
         self._riba(
             ekraan, HUD_SERV, HUD_Y, kylgmine_laius, "EAP",
-            f"{eap} / {max_eap}", eap / max_eap, SININE
+            f"{eap} / {max_eap}", eap / max_eap, HUD_SININE
         )
 
         self._semester(
