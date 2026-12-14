@@ -20,11 +20,16 @@ MANGIJA_KORGUS = 130
 MANGIJA_KIIRUS = 300
 KAADRITE_ARV = 5
 
-# Mängureeglid. Praegu on rakendatud ainult esimene semester.
+# Mängureeglid
 MAX_MOTIVATSIOON = 100
 SEMESTRI_EAP = 30
 SEMESTRITE_ARV = 6
-MADALA_MOTIVATSIOONI_PIIR = 0.25  # Osakaal maksimaalsest motivatsioonist.
+MAX_EBAONNESTUMISI = 4
+MADALA_MOTIVATSIOONI_PIIR = 0.25
+
+# Raskusastme muutumine igal semestril
+KIIRUSE_KASV = 20
+ILMUMISVAHE_VAHENEMINE = 0.05
 
 # Esemete kiirus (px/s) ja ilmumise ajad (s).
 ESEME_KIIRUS = 360
@@ -72,4 +77,4 @@ HUD_PUNANE = (235, 98, 98)
 # Graafikafailide asukohad projekti kausta suhtes.
 ASSETS_KAUST = Path(__file__).resolve().parent / "assets"
 MANGIJATE_KAUST = ASSETS_KAUST / "mangijad"
-FONDI_TEE = ASSETS_KAUST / "fonts" / "PixelifySans-Regular.ttf"
+FONDI_TEE = ASSETS_KAUST / "fonts" / "PixelifySans-VariableFont_wght.ttf"

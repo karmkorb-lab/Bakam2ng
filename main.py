@@ -11,13 +11,16 @@ import random
 
 import pygame
 
+from vaated import semestri_vaade
+from menuu import lae_font
 from efektid import Efektid
 from esemed import Ese
 from hud import HUD
 from mangija import Mangija
 from menuu import avamenuu
 from punktid import kontrolli_kokkuporkeid
-from seaded import (
+from statistika import Statistika
+from seaded import (MAX_EBAONNESTUMISI, KIIRUSE_KASV, ILMUMISVAHE_VAHENEMINE,
     ASSETS_KAUST, FPS, KÕRGUS, LAIUS,
     MANGIJA_KORGUS, MANGIJA_LAIUS, VALGE,
     MAX_MOTIVATSIOON, SEMESTRI_EAP, SEMESTRITE_ARV,
@@ -119,13 +122,15 @@ def main():
     pygame.display.set_caption("Bakamäng")
     taimer = pygame.time.Clock()
 
-    font = pygame.font.SysFont("arial", 23)
-    suur_font = pygame.font.SysFont("arial", 44)
+    font = lae_font(22)
+    suur_font = lae_font(34)
     hud = HUD()
     efektid = Efektid()
+    statistika = Statistika()
 
     taust = lae_taust("delta.png")
     menuu_taust = lae_taust("deltamenuu.png")
+    semestri_taust = lae_taust("semestrilopp.png")
     valitud_tegelane = avamenuu(ekraan, menuu_taust)
 
     if valitud_tegelane is None:
@@ -157,6 +162,7 @@ def main():
     # None tähendab aktiivset mängu; muu väärtus näitab lõppemise põhjust.
     lopp_pohjus = None
     mang_tootab = True
+    nupp = None
 
     # Avamenüüs veedetud aeg ei kuulu mänguaja hulka.
     taimer.tick()
@@ -170,10 +176,35 @@ def main():
                 mang_tootab = False
                 break
 
-            # R alustab pärast võitu või kaotust uue mängukorra.
-            if (event.type == pygame.KEYDOWN
-                    and event.key == pygame.K_r
-                    and lopp_pohjus is not None):
+            # Kontrollime, kas mängija vajutas hiirega nuppu.
+            hiireklikk = (
+                    event.type == pygame.MOUSEBUTTONDOWN
+                    and event.button == 1
+                    and nupp is not None
+                    and nupp.collidepoint(event.pos)
+            )
+
+            # Kontrollime klaviatuuri sisendit.
+            enter = event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN
+            restart = event.type == pygame.KEYDOWN and event.key == pygame.K_r
+
+            if lopp_pohjus is not None:
+
+                if (enter or hiireklikk) and lopp_pohjus == "semester":
+                    semester += 1
+                    statistika.uus_semester()
+
+                elif (enter or hiireklikk) and lopp_pohjus == "kordamine":
+                    pass
+
+                elif (restart or hiireklikk) and lopp_pohjus in ("eksmat", "diplom"):
+                    semester = 1
+                    statistika = Statistika()
+
+                else:
+                    continue
+
+                nupp = None
 
                 # Kasutame juba laaditud mängija animatsioonikaadreid.
                 mangija.algseadista(algne_x, algne_y)
@@ -182,7 +213,6 @@ def main():
 
                 motivatsioon = MAX_MOTIVATSIOON
                 eap = 0
-                semester = 1
 
                 aeg_viimasest_ilmumisest = 0.0
                 mangu_kestus = 0.0
@@ -207,6 +237,7 @@ def main():
             # Mänguaeg edeneb ainult aktiivse mängukorra ajal.
             aeg_viimasest_ilmumisest += dt
             mangu_kestus += dt
+            statistika.lisa_aeg(dt)
 
             # Stipendium ilmub ühe mängukorra jooksul ainult üks kord.
             if mangu_kestus >= STIPI_ILMUMISE_AEG and not stipp_ilmunud:
@@ -241,6 +272,7 @@ def main():
 
             for ese in tabatud_esemed:
                 efektid.kokkuporge(ese)
+                statistika.lisa_ese(ese)
 
             # Statistika peab jääma lubatud piiridesse ka mitme kokkupõrke korral.
             eap = max(0, min(SEMESTRI_EAP, eap + eap_muutus))
@@ -265,14 +297,45 @@ def main():
             mangija.joonista(ekraan, efektid.tabamus)
             efektid.joonista_osakesed(ekraan)
 
-            # Kui mõlemad lõputingimused täituvad korraga, on kaotus ülimuslik.
+            # Kontrollime semestri lõppemise tingimusi.
             if motivatsioon == 0:
-                lopp_pohjus = "motivatsioon"
+                statistika.lisa_ebaonnestumine()
+
+                if statistika.semestri_ebaonnestumised >= MAX_EBAONNESTUMISI:
+                    lopp_pohjus = "eksmat"
+                else:
+                    lopp_pohjus = "kordamine"
+
             elif eap == SEMESTRI_EAP:
-                lopp_pohjus = "eap"
+                statistika.lisa_eap(eap)
+
+                if semester == SEMESTRITE_ARV:
+                    lopp_pohjus = "diplom"
+                else:
+                    lopp_pohjus = "semester"
+
 
         else:
-            joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus)
+
+            if lopp_pohjus in ("semester", "kordamine"):
+
+                ekraan.blit(semestri_taust, (0, 0))
+
+                nupp = semestri_vaade(
+
+                    ekraan, statistika, semester, eap,
+
+                    motivatsioon, lopp_pohjus, suur_font, font
+
+                )
+
+            else:
+
+                joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus)
+
+            pygame.display.flip()
+
+            continue
 
         # HUD kuvatakse nii aktiivse mängu kui ka lõpuvaate ajal.
         hud.joonista(
