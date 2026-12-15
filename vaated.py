@@ -129,31 +129,52 @@ def eksmat_vaade(ekraan, statistika, semester, suur_font, font):
     )
 
 def diplomi_vaade(ekraan, statistika, valitud_tegelane,
-                  suur_font, font):
+                  suur_font, font, diplomi_asukoht, nupu_font):
     """Kuvab mängu edukal läbimisel bakalaureusediplomi."""
 
     nimi = dict(TEGELASED)[valitud_tegelane]
-    kesk_x = LAIUS // 2
+    kesk_x = diplomi_asukoht.centerx
 
     tint = (47, 39, 35)
     kuldne = (145, 105, 25)
 
-    tekst(ekraan, suur_font, nimi, kesk_x, 245, tint)
+    def arvuta_y(suhe):
+        # Arvutame teksti kõrguse diplomi enda mõõtmete järgi.
+        return diplomi_asukoht.top + round(
+            diplomi_asukoht.height * suhe
+        )
 
-    tekst(ekraan, font, "Informaatika", kesk_x, 285, tint)
+    tekst(
+        ekraan, suur_font, nimi,
+        kesk_x, arvuta_y(245 / 600), tint
+    )
 
-    tekst(ekraan, font, "Bakalaureusekraad", kesk_x, 315, tint)
+    tekst(
+        ekraan, font, "Informaatika",
+        kesk_x, arvuta_y(285 / 600), tint
+    )
 
-    tekst(ekraan, font, f"{statistika.kogu_eap} EAP",
-          kesk_x, 350, tint)
+    tekst(
+        ekraan, font, "Bakalaureusekraad",
+        kesk_x, arvuta_y(315 / 600), tint
+    )
+
+    tekst(
+        ekraan, font, f"{statistika.kogu_eap} EAP",
+        kesk_x, arvuta_y(350 / 600), tint
+    )
 
     # Tunnustus veatu läbimise eest.
     if statistika.kogu_ebaonnestumised == 0:
-        tekst(ekraan, font, "CUM LAUDE", kesk_x, 390, kuldne)
+        tekst(
+            ekraan, font, "CUM LAUDE",
+            kesk_x, arvuta_y(390 / 600), kuldne
+        )
 
+    # Uue mängu nupp asub diplomi all, mitte selle peal.
     nupp = joonista_nupp(
-        ekraan, font, "Uus mäng", 245, 490
+        ekraan, nupu_font, "Uus mäng",
+        LAIUS // 2, KÕRGUS - 50
     )
 
     return nupp
-
