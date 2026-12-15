@@ -13,7 +13,7 @@ from seaded import (
     SEMESTRI_EAP, SEMESTRITE_ARV
 )
 
-from menuu import lae_font, tekst, paneel
+from menuu import lae_font, tekst, paneel, TEGELASED
 
 # Vaadete värvid
 VALGE = (243, 241, 232)
@@ -109,3 +109,51 @@ def semestri_vaade(ekraan, statistika, semester, eap,
     return joonista_kaart(
         ekraan, pealkiri, varv, read, nupu_tekst, suur_font, font
     )
+
+def eksmat_vaade(ekraan, statistika, semester, suur_font, font):
+    """Kuvab eksmatrikuleerimise korral kogu mängu statistika."""
+
+    read = [
+        ("Läbitud semestreid", f"{semester - 1}/{SEMESTRITE_ARV}"),
+        ("Kogutud EAP", statistika.kogu_eap),
+        ("Kulunud aeg", vorminda_aeg(statistika.kogu_aeg)),
+        ("Boonused", statistika.kogu_boonused),
+        ("Takistused", statistika.kogu_takistused),
+        ("Stipendiumid", statistika.kogu_stipendiumid),
+        ("Ebaõnnestumised", statistika.kogu_ebaonnestumised)
+    ]
+
+    return joonista_kaart(
+        ekraan, "Eksmatrikuleeritud!", PUNANE,
+        read, "Uus mäng", suur_font, font
+    )
+
+def diplomi_vaade(ekraan, statistika, valitud_tegelane,
+                  suur_font, font):
+    """Kuvab mängu edukal läbimisel bakalaureusediplomi."""
+
+    nimi = dict(TEGELASED)[valitud_tegelane]
+    kesk_x = LAIUS // 2
+
+    tint = (47, 39, 35)
+    kuldne = (145, 105, 25)
+
+    tekst(ekraan, suur_font, nimi, kesk_x, 245, tint)
+
+    tekst(ekraan, font, "Informaatika", kesk_x, 285, tint)
+
+    tekst(ekraan, font, "Bakalaureusekraad", kesk_x, 315, tint)
+
+    tekst(ekraan, font, f"{statistika.kogu_eap} EAP",
+          kesk_x, 350, tint)
+
+    # Tunnustus veatu läbimise eest.
+    if statistika.kogu_ebaonnestumised == 0:
+        tekst(ekraan, font, "CUM LAUDE", kesk_x, 390, kuldne)
+
+    nupp = joonista_nupp(
+        ekraan, font, "Uus mäng", 245, 490
+    )
+
+    return nupp
+

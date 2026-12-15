@@ -11,7 +11,7 @@ import random
 
 import pygame
 
-from vaated import semestri_vaade
+from vaated import semestri_vaade, eksmat_vaade, diplomi_vaade
 from menuu import lae_font
 from efektid import Efektid
 from esemed import Ese
@@ -83,39 +83,9 @@ def loo_juhuslik_ese(mangija):
     return loo_ese(liik, mangija)
 
 
-def joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus):
-    """Kuvab mängukorra tulemuse ja taaskäivitamise juhise."""
-    if lopp_pohjus == "motivatsioon":
-        lopp_tekst = "Motivatsioon sai otsa!"
-        lopp_varv = PUNANE
-        selgitus = "Alusta semestrit uuesti."
-    else:
-        lopp_tekst = f"{SEMESTRI_EAP} EAP koos!"
-        lopp_varv = SININE
-        selgitus = "Semester läbitud (prototüüp)."
-
-    pealkiri = suur_font.render(lopp_tekst, True, lopp_varv)
-    selgituse_tekst = font.render(selgitus, True, VALGE)
-    uuesti_tekst = font.render("Vajuta R, et uuesti mängida", True, VALGE)
-
-    kesk_x = LAIUS // 2
-    kesk_y = KÕRGUS // 2
-
-    ekraan.blit(pealkiri, pealkiri.get_rect(
-        center=(kesk_x, kesk_y - 35)
-    ))
-
-    ekraan.blit(selgituse_tekst, selgituse_tekst.get_rect(
-        center=(kesk_x, kesk_y + 25)
-    ))
-
-    ekraan.blit(uuesti_tekst, uuesti_tekst.get_rect(
-        center=(kesk_x, kesk_y + 70)
-    ))
-
-
 def main():
-    """Käivitab mängu ühe semestri prototüübi."""
+    """Käivitab Bakamängu ja haldab mängutsüklit."""
+
     pygame.init()
 
     ekraan = pygame.display.set_mode((LAIUS, KÕRGUS))
@@ -131,6 +101,8 @@ def main():
     taust = lae_taust("delta.png")
     menuu_taust = lae_taust("deltamenuu.png")
     semestri_taust = lae_taust("semestrilopp.png")
+    eksmat_taust = lae_taust("eksmat.png")
+    diplomi_taust = lae_taust("diplom.png")
     valitud_tegelane = avamenuu(ekraan, menuu_taust)
 
     if valitud_tegelane is None:
@@ -234,6 +206,10 @@ def main():
             mangija.uuenda(dt)
             efektid.uuenda(dt)
 
+            # Iga semestriga suureneb esemete kiirus ja ilmumissagedus.
+            kiirus = ESEME_KIIRUS + (semester - 1) * KIIRUSE_KASV
+            ilmumisvahe = ESEME_ILMUMISE_VAHE - (semester - 1) * ILMUMISVAHE_VAHENEMINE
+
             # Mänguaeg edeneb ainult aktiivse mängukorra ajal.
             aeg_viimasest_ilmumisest += dt
             mangu_kestus += dt
@@ -244,15 +220,16 @@ def main():
                 esemed.append(loo_ese("stipp", mangija))
                 stipp_ilmunud = True
 
-            if aeg_viimasest_ilmumisest >= ESEME_ILMUMISE_VAHE:
+            if aeg_viimasest_ilmumisest >= ilmumisvahe:
+
                 esemed.append(loo_juhuslik_ese(mangija))
 
                 # Säilitame ajastuse ülejäägi, et intervall ei nihkuks.
-                aeg_viimasest_ilmumisest -= ESEME_ILMUMISE_VAHE
+                aeg_viimasest_ilmumisest -= ilmumisvahe
 
             # Läbime nimekirja koopiat, et saaksime väljunud esemed eemaldada.
             for ese in esemed[:]:
-                ese.liiguta(ESEME_KIIRUS, dt)
+                ese.liiguta(kiirus, dt)
 
                 if ese.ekraanilt_valjas():
                     esemed.remove(ese)
@@ -315,6 +292,7 @@ def main():
                     lopp_pohjus = "semester"
 
 
+
         else:
 
             if lopp_pohjus in ("semester", "kordamine"):
@@ -329,9 +307,30 @@ def main():
 
                 )
 
-            else:
 
-                joonista_loppvaade(ekraan, font, suur_font, lopp_pohjus)
+            elif lopp_pohjus == "eksmat":
+
+                ekraan.blit(eksmat_taust, (0, 0))
+
+                nupp = eksmat_vaade(
+
+                    ekraan, statistika, semester, suur_font, font
+
+                )
+
+
+
+            elif lopp_pohjus == "diplom":
+
+                ekraan.blit(diplomi_taust, (0, 0))
+
+                nupp = diplomi_vaade(
+
+                    ekraan, statistika, valitud_tegelane,
+
+                    suur_font, font
+
+                )
 
             pygame.display.flip()
 
