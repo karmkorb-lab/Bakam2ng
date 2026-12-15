@@ -51,6 +51,25 @@ def lae_taust(failinimi):
     return pygame.transform.scale(pilt, (LAIUS, KÕRGUS))
 
 
+def lae_proportsionaalne_pilt(failinimi, max_laius, max_korgus):
+    """Skaleerib pildi lubatud mõõtmetesse, säilitades proportsioonid."""
+    pilt = pygame.image.load(
+        str(TAUSTADE_KAUST / failinimi)
+    ).convert_alpha()
+
+    laius, korgus = pilt.get_size()
+
+    # Kasutame mõlema mõõtme jaoks sama skaleerimistegurit.
+    suhe = min(max_laius / laius, max_korgus / korgus)
+
+    uued_mootmed = (
+        max(1, round(laius * suhe)),
+        max(1, round(korgus * suhe))
+    )
+
+    return pygame.transform.smoothscale(pilt, uued_mootmed)
+
+
 def loo_ese(liik, mangija):
     """Loob määratud liiki eseme ekraani ülaserva taha."""
     ese = Ese(liik, 0, 0)
@@ -102,7 +121,31 @@ def main():
     menuu_taust = lae_taust("deltamenuu.png")
     semestri_taust = lae_taust("semestrilopp.png")
     eksmat_taust = lae_taust("eksmat.png")
-    diplomi_taust = lae_taust("diplom.png")
+    # Diplomi vaate taust koos tumendava kihiga.
+    diplomi_taust = lae_taust("ut-peahoone.png")
+
+    kate = pygame.Surface((LAIUS, KÕRGUS), pygame.SRCALPHA)
+    kate.fill((0, 0, 0, 140))
+    diplomi_taust.blit(kate, (0, 0))
+
+    # Laadime diplomi eraldi, säilitades selle proportsioonid.
+    diplomi_pilt = lae_proportsionaalne_pilt(
+        "diplom.png",
+        LAIUS - 80,
+        KÕRGUS - 120
+    )
+
+    # Joondame diplomi horisontaalselt keskele, ülaservast 25 px kaugusele.
+    diplomi_asukoht = diplomi_pilt.get_rect(
+        midtop=(LAIUS // 2, 25)
+    )
+
+    # Kohandame diplomi tekstide suuruse diplomi kõrgusega.
+    diplomi_suhe = diplomi_asukoht.height / KÕRGUS
+    diplomi_suur_font = lae_font(max(1, round(34 * diplomi_suhe)))
+    diplomi_font = lae_font(max(1, round(22 * diplomi_suhe)))
+
+
     valitud_tegelane = avamenuu(ekraan, menuu_taust)
 
     if valitud_tegelane is None:
@@ -170,8 +213,22 @@ def main():
                     pass
 
                 elif (restart or hiireklikk) and lopp_pohjus in ("eksmat", "diplom"):
+                    # Uue mängu alustamisel naaseme tegelase valimise menüüsse.
+                    valitud_tegelane = avamenuu(ekraan, menuu_taust)
+
+                    # Kui mängija sulgeb avamenüü, lõpetame mängu.
+                    if valitud_tegelane is None:
+                        mang_tootab = False
+                        break
+
+                    # Loome mängija vastavalt uuele tegelase valikule.
+                    mangija = Mangija(algne_x, algne_y, valitud_tegelane)
+
                     semester = 1
                     statistika = Statistika()
+
+                    # Avamenüüs veedetud aeg ei kuulu mänguaja hulka.
+                    taimer.tick()
 
                 else:
                     continue
@@ -323,13 +380,12 @@ def main():
             elif lopp_pohjus == "diplom":
 
                 ekraan.blit(diplomi_taust, (0, 0))
+                ekraan.blit(diplomi_pilt, diplomi_asukoht)
 
                 nupp = diplomi_vaade(
-
                     ekraan, statistika, valitud_tegelane,
-
-                    suur_font, font
-
+                    diplomi_suur_font, diplomi_font,
+                    diplomi_asukoht, font
                 )
 
             pygame.display.flip()
