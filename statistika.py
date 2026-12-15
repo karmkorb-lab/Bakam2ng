@@ -1,3 +1,11 @@
+"""
+Projekt: Bakamäng
+Autorid: Merilin-Grete Kakko, Karm Korb
+Fail: statistika.py
+
+Kirjeldus: Semestri ja kogu mängu statistika haldamine.
+"""
+
 class Statistika:
 
     def __init__(self):
