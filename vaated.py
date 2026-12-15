@@ -152,25 +152,8 @@ def diplomi_vaade(ekraan, statistika, valitud_tegelane,
         tekst(ekraan, font, "CUM LAUDE", kesk_x, 390, kuldne)
 
     nupp = joonista_nupp(
-        ekraan, font, "Vaata statistikat", 245, 490
+        ekraan, font, "Uus mäng", 245, 490
     )
 
     return nupp
 
-def loppstatistika_vaade(ekraan, statistika, suur_font, font):
-    """Kuvab edukalt lõpetatud mängu statistika."""
-
-    read = [
-        ("Läbitud semestreid", SEMESTRITE_ARV),
-        ("Kogutud EAP", statistika.kogu_eap),
-        ("Kulunud aeg", vorminda_aeg(statistika.kogu_aeg)),
-        ("Boonused", statistika.kogu_boonused),
-        ("Takistused", statistika.kogu_takistused),
-        ("Stipendiumid", statistika.kogu_stipendiumid),
-        ("Ebaõnnestumised", statistika.kogu_ebaonnestumised)
-    ]
-
-    return joonista_kaart(
-        ekraan, "Õpingud lõpetatud!", KULDNE,
-        read, "Uus mäng", suur_font, font
-    )

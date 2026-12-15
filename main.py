@@ -206,6 +206,10 @@ def main():
             mangija.uuenda(dt)
             efektid.uuenda(dt)
 
+            # Iga semestriga suureneb esemete kiirus ja ilmumissagedus.
+            kiirus = ESEME_KIIRUS + (semester - 1) * KIIRUSE_KASV
+            ilmumisvahe = ESEME_ILMUMISE_VAHE - (semester - 1) * ILMUMISVAHE_VAHENEMINE
+
             # Mänguaeg edeneb ainult aktiivse mängukorra ajal.
             aeg_viimasest_ilmumisest += dt
             mangu_kestus += dt
@@ -216,15 +220,16 @@ def main():
                 esemed.append(loo_ese("stipp", mangija))
                 stipp_ilmunud = True
 
-            if aeg_viimasest_ilmumisest >= ESEME_ILMUMISE_VAHE:
+            if aeg_viimasest_ilmumisest >= ilmumisvahe:
+
                 esemed.append(loo_juhuslik_ese(mangija))
 
                 # Säilitame ajastuse ülejäägi, et intervall ei nihkuks.
-                aeg_viimasest_ilmumisest -= ESEME_ILMUMISE_VAHE
+                aeg_viimasest_ilmumisest -= ilmumisvahe
 
             # Läbime nimekirja koopiat, et saaksime väljunud esemed eemaldada.
             for ese in esemed[:]:
-                ese.liiguta(ESEME_KIIRUS, dt)
+                ese.liiguta(kiirus, dt)
 
                 if ese.ekraanilt_valjas():
                     esemed.remove(ese)
